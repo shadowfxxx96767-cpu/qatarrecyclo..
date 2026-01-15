@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Add Personal Reminder - Qatar Recyclepedia</title>
+    <style>
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #f7f7f7;
+        margin: 0;
+        padding: 0;
+      }
+      header {
+        background: #05be43; /* Qatar green */
+        color: #fff;
+        padding: 30px 20px;
+        text-align: center;
+      }
+      .container {
+        max-width: 600px;
+        margin: 40px auto;
+        background: #fff;
+        padding: 30px;
+        border-radius: 10px;
+        border: 1px solid #ddd;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      }
+      label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: bold;
+        color: #2e2e33;
+      }
+      textarea {
+        width: 100%;
+        padding: 12px;
+        margin-bottom: 20px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        font-size: 16px;
+        font-family: inherit;
+      }
+      button {
+        padding: 12px 30px;
+        background: #ea3f2e;
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        font-size: 16px;
+        cursor: pointer;
+        transition: background 0.3s;
+      }
+      button:hover {
+        background: #008a58;
+      }
+      .back-btn {
+        display: inline-block;
+        margin-bottom: 20px;
+        color: #00a868;
+        text-decoration: none;
+        font-weight: 500;
+      }
+      .back-btn:hover {
+        text-decoration: underline;
+      }
+      .success-message {
+        background: #d4edda;
+        color: #155724;
+        padding: 15px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Add Personal Reminder</h1>
+      <p>Create reminders for your recycling habits and schedules</p>
+    </header>
+
+    <div class="container">
+      <a href="index.html" class="back-btn">← Back to Home</a>
+
+      <div class="success-message" id="successMessage">
+        Reminder added successfully!
+      </div>
+
+      <form id="reminderForm">
+        <label for="reminderContent">Your Reminder:</label>
+        <textarea
+          id="reminderContent"
+          rows="5"
+          placeholder="Example: Remember to take plastic recycling every Tuesday...
+Example: Don't forget to rinse glass bottles before recycling...
+Example: Battery collection point near City Center mall"
+          required
+        ></textarea>
+
+        <button type="submit" id="submitBtn">Save Reminder</button>
+      </form>
+    </div>
+
+    <script>
+      document
+        .getElementById("reminderForm")
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          const submitBtn = document.getElementById("submitBtn");
+          const successMessage = document.getElementById("successMessage");
+          const reminderText = document
+            .getElementById("reminderContent")
+            .value.trim();
+
+          if (!reminderText) {
+            alert("Please enter a reminder");
+            return;
+          }
+
+          // Disable button and show loading
+          submitBtn.disabled = true;
+          submitBtn.textContent = "Saving...";
+
+          try {
+            // Get existing reminders from localStorage
+            const existingReminders = JSON.parse(
+              localStorage.getItem("userRecyclingReminders") || "[]"
+            );
+
+            // Create new reminder
+            const newReminder = {
+              id: Date.now(),
+              text: reminderText,
+              createdAt: new Date().toLocaleDateString(),
+            };
+
+            // Add to beginning of array
+            existingReminders.unshift(newReminder);
+
+            // Save back to localStorage
+            localStorage.setItem(
+              "userRecyclingReminders",
+              JSON.stringify(existingReminders)
+            );
+
+            // Show success message
+            successMessage.style.display = "block";
+
+            // Reset form
+            document.getElementById("reminderForm").reset();
+
+            // Re-enable button after delay
+            setTimeout(() => {
+              submitBtn.disabled = false;
+              submitBtn.textContent = "Save Reminder";
+              successMessage.style.display = "none";
+
+              // Optional: Redirect back to home after success
+              setTimeout(() => {
+                window.location.href = "index.html";
+              }, 1000);
+            }, 2000);
+          } catch (error) {
+            console.error("Error saving reminder:", error);
+            alert("Error saving reminder. Please try again.");
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Save Reminder";
+          }
+        });
+    </script>
+  </body>
+</html>

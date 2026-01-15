@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Recycling Resources - Qatar Recyclepedia</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+
+    <style>
+      /* Simple inline styles */
+      :root {
+        --primary: #00af43;
+        --secondary: #8d153a;
+      }
+
+      body {
+        font-family: "Segoe UI", sans-serif;
+        margin: 0;
+        background: #f9f9f9;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+
+      /* Header */
+      header {
+        background: white;
+        padding: 15px 0;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      }
+
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--primary);
+      }
+
+      .logo i {
+        font-size: 2rem;
+      }
+
+      nav ul {
+        display: flex;
+        list-style: none;
+        gap: 20px;
+        padding: 0;
+      }
+
+      nav a {
+        text-decoration: none;
+        color: #333;
+        font-weight: 500;
+      }
+
+      nav a.active {
+        color: var(--primary);
+      }
+
+      /* Hero */
+      .hero {
+        background: linear-gradient(135deg, var(--primary), #007a5a);
+        color: white;
+        text-align: center;
+        padding: 60px 0;
+      }
+
+      .hero h2 {
+        font-size: 2.5rem;
+        margin-bottom: 20px;
+      }
+
+      /* Resources */
+      .resources-section {
+        padding: 60px 0;
+      }
+
+      .resource-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 25px;
+        margin-top: 40px;
+      }
+
+      .resource-card {
+        background: white;
+        border-radius: 10px;
+        padding: 25px;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+        transition: transform 0.3s;
+      }
+
+      .resource-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.12);
+      }
+
+      .resource-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: white;
+        margin-bottom: 20px;
+      }
+
+      .resource-card h3 {
+        margin: 0 0 10px 0;
+        color: #333;
+      }
+
+      .resource-card p {
+        margin: 0 0 15px 0;
+        color: #666;
+        line-height: 1.5;
+      }
+
+      .resource-type {
+        display: inline-block;
+        padding: 5px 10px;
+        background: #f0f0f0;
+        border-radius: 4px;
+        font-size: 0.9rem;
+        color: #666;
+      }
+
+      /* Loading/Error States */
+      .status-box {
+        text-align: center;
+        padding: 50px;
+        border-radius: 10px;
+        background: white;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+      }
+
+      .status-box.success {
+        border-left: 5px solid var(--primary);
+      }
+
+      .status-box.error {
+        border-left: 5px solid #ff4444;
+      }
+
+      .btn {
+        padding: 10px 20px;
+        border-radius: 5px;
+        border: none;
+        font-weight: 600;
+        cursor: pointer;
+        margin: 5px;
+      }
+
+      .btn-primary {
+        background: var(--primary);
+        color: white;
+      }
+
+      .btn-secondary {
+        background: var(--secondary);
+        color: white;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Simple Header -->
+    <header>
+      <div class="container">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <div class="logo">
+            <i class="fas fa-recycle"></i>
+            <h1 style="margin: 0">Qatar Recyclo</h1>
+          </div>
+          <nav>
+            <ul>
+              <li><a href="index.html">Home</a></li>
+              <li><a href="resources.html" class="active">Resources</a></li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container">
+        <h2>Recycling Resources & Guides</h2>
+        <p>Find guides, PDFs, and resources to help you recycle in Qatar</p>
+        <p style="font-size: 20px">
+          Email us at qatarrecyclepediaadc36@gmail.com to add more rescoures
+        </p>
+      </div>
+    </section>
+
+    <!-- Resources Section -->
+    <section class="resources-section">
+      <div class="container">
+        <h2 style="text-align: center; color: #333">Educational Resources</h2>
+        <p
+          style="
+            text-align: center;
+            color: #666;
+            max-width: 700px;
+            margin: 0 auto;
+          "
+        >
+          Download guides, watch tutorials, and access official recycling
+          information
+        </p>
+
+        <div id="resources-container">
+          <div class="status-box">
+            <i class="fas fa-spinner fa-spin fa-2x"></i>
+            <p style="margin-top: 15px">Loading resources...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Load Firebase from CDN with compatibility version -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+
+    <script>
+      // ==================== FIREBASE CONFIG ====================
+      const firebaseConfig = {
+        apiKey: "AIzaSyDf6lek_6BecK-7cyAYu-ZheCLJKQvl3Rs",
+        authDomain: "qatar-recyclepedia-adc36.firebaseapp.com",
+        projectId: "qatar-recyclepedia-adc36",
+        storageBucket: "qatar-recyclepedia-adc36.firebasestorage.app",
+        messagingSenderId: "1067071130360",
+        appId: "1:1067071130360:web:d94b9cd99b572bd75a090d",
+        measurementId: "G-05QDZQS223",
+      };
+
+      // ==================== MAIN APPLICATION ====================
+      document.addEventListener("DOMContentLoaded", function () {
+        console.log("Page loaded");
+
+        // Check if Firebase is available
+        if (typeof firebase === "undefined") {
+          showError(
+            "Firebase not loaded. Please check your internet connection."
+          );
+          return;
+        }
+
+        console.log("Firebase is available");
+
+        try {
+          // Initialize Firebase
+          firebase.initializeApp(firebaseConfig);
+          console.log("Firebase initialized");
+
+          // Get Firestore
+          const db = firebase.firestore();
+
+          // Load resources
+          loadResources(db);
+        } catch (error) {
+          console.error("Error:", error);
+          showError("Failed to initialize: " + error.message);
+        }
+      });
+
+      // ==================== LOAD RESOURCES ====================
+      async function loadResources(db) {
+        try {
+          console.log("Loading from Firestore...");
+
+          // Get all documents from resources collection
+          const snapshot = await db.collection("resources").get();
+
+          console.log("Found", snapshot.size, "documents");
+
+          if (snapshot.empty) {
+            showMessage(
+              "No resources found. Add some in Firebase Console!",
+              "info"
+            );
+            return;
+          }
+
+          // Display resources
+          displayResources(snapshot);
+        } catch (error) {
+          console.error("Load error:", error);
+          showError("Database error: " + error.message);
+        }
+      }
+
+      // ==================== DISPLAY RESOURCES ====================
+      function displayResources(snapshot) {
+        const container = document.getElementById("resources-container");
+        let html = '<div class="resource-grid">';
+
+        snapshot.forEach((doc) => {
+          const data = doc.data();
+          console.log("Resource data:", data);
+
+          // Get the URL (handle case sensitivity)
+          const url = data.link || data.Link || "#";
+          const title = data.title || "Untitled Resource";
+          const description = data.description || "No description";
+          const type = data.type || "article";
+          const category = data.category || "general";
+
+          // Choose icon color based on type
+          let iconColor = "#7f8c8d"; // default gray
+
+          if (type === "pdf") iconColor = "#e74c3c";
+          else if (type === "website") iconColor = "#3498db";
+          else if (type === "video") iconColor = "#9b59b6";
+          else if (type === "article") iconColor = "#2ecc71";
+
+          // Create card HTML
+          html += `
+                <div class="resource-card" onclick="window.open('${url}', '_blank')" style="cursor: pointer;">
+                    <div class="resource-icon" style="background: ${iconColor}">
+                        <i class="fas fa-${getIcon(type)}"></i>
+                    </div>
+                    <h3>${title}</h3>
+                    <p>${description}</p>
+                    <span class="resource-type">${type.toUpperCase()}</span>
+                    <div style="margin-top: 10px; font-size: 0.9rem; color: #888;">
+                        Category: ${category}
+                    </div>
+                </div>
+            `;
+        });
+
+        html += "</div>";
+
+        // Add success message
+        html += `
+            <div class="status-box success" style="margin-top: 30px;">
+                <i class="fas fa-check-circle" style="color: var(--primary);"></i>
+                <p>✅ Successfully loaded ${snapshot.size} resources from database</p>
+            </div>
+        `;
+
+        container.innerHTML = html;
+      }
+
+      // ==================== HELPER FUNCTIONS ====================
+      function getIcon(type) {
+        switch (type) {
+          case "pdf":
+            return "file-pdf";
+          case "website":
+            return "globe";
+          case "video":
+            return "video";
+          case "article":
+            return "newspaper";
+          default:
+            return "book";
+        }
+      }
+
+      function showError(message) {
+        const container = document.getElementById("resources-container");
+        container.innerHTML = `
+            <div class="status-box error">
+                <i class="fas fa-exclamation-triangle fa-2x"></i>
+                <h3>Error</h3>
+                <p>${message}</p>
+                <div style="margin-top: 20px;">
+                    <button onclick="location.reload()" class="btn btn-primary">
+                        <i class="fas fa-sync-alt"></i> Reload Page
+                    </button>
+                    <button onclick="showStaticResources()" class="btn btn-secondary">
+                        Show Static Resources
+                    </button>
+                </div>
+            </div>
+        `;
+      }
+
+      function showMessage(message, type = "info") {
+        const container = document.getElementById("resources-container");
+        const icon = type === "info" ? "info-circle" : "exclamation-triangle";
+        const color = type === "info" ? "#3498db" : "#f39c12";
+
+        container.innerHTML = `
+            <div class="status-box" style="border-left-color: ${color}">
+                <i class="fas fa-${icon} fa-2x" style="color: ${color}"></i>
+                <p>${message}</p>
+            </div>
+        `;
+      }
+
+      function showStaticResources() {
+        const container = document.getElementById("resources-container");
+        container.innerHTML = `
+            <div class="resource-grid">
+                <div class="resource-card" onclick="window.open('https://www.iloveqatar.net/guide/living/recycling-in-qatar', '_blank')">
+                    <div class="resource-icon" style="background: #2ecc71">
+                        <i class="fas fa-newspaper"></i>
+                    </div>
+                    <h3>How to Recycle in Qatar</h3>
+                    <p>Complete guide to recycling locations and rules in Qatar.</p>
+                    <span class="resource-type">ARTICLE</span>
+                </div>
+                
+                <div class="resource-card" onclick="window.open('https://www.mme.gov.qa/', '_blank')">
+                    <div class="resource-icon" style="background: #3498db">
+                        <i class="fas fa-globe"></i>
+                    </div>
+                    <h3>Ministry of Municipality</h3>
+                    <p>Official environmental policies and regulations in Qatar.</p>
+                    <span class="resource-type">WEBSITE</span>
+                </div>
+                
+                <div class="resource-card" onclick="window.open('https://www.timeoutqatar.com/things-to-do/features/194247/how-to-recycle-in-qatar', '_blank')">
+                    <div class="resource-icon" style="background: #9b59b6">
+                        <i class="fas fa-video"></i>
+                    </div>
+                    <h3>Timeout Qatar Guide</h3>
+                    <p>Latest recycling initiatives and locations in Doha.</p>
+                    <span class="resource-type">ARTICLE</span>
+                </div>
+            </div>
+            <div class="status-box" style="margin-top: 30px;">
+                <i class="fas fa-info-circle"></i>
+                <p>These are static resources. For live database resources, check Firebase connection.</p>
+                <button onclick="location.reload()" class="btn btn-primary" style="margin-top: 10px;">
+                    Try Database Again
+                </button>
+            </div>
+        `;
+      }
+
+      // Make functions available globally
+      window.showStaticResources = showStaticResources;
+    </script>
+  </body>
+</html>

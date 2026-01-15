@@ -1,0 +1,80 @@
+<!-- test-firebase-simple.html -->
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Test Firebase</title>
+  </head>
+  <body>
+    <h1>Firebase Test</h1>
+    <div id="result">Testing...</div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore.js"></script>
+
+    <script>
+      const firebaseConfig = {
+        apiKey: "AIzaSyDf6lek_6BecK-7cyAYu-ZheCLJKQvl3Rs",
+        authDomain: "qatar-recyclepedia-adc36.firebaseapp.com",
+        projectId: "qatar-recyclepedia-adc36",
+        storageBucket: "qatar-recyclepedia-adc36.firebasestorage.app",
+        messagingSenderId: "1067071130360",
+        appId: "1:1067071130360:web:d94b9cd99b572bd75a090d",
+        measurementId: "G-05QDZQS223",
+      };
+
+      console.log("Starting test...");
+
+      try {
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        console.log("✅ Firebase initialized");
+
+        // Get Firestore
+        const db = firebase.firestore();
+        console.log("✅ Firestore connected");
+
+        // Try to read from resources
+        db.collection("resources")
+          .get()
+          .then((snapshot) => {
+            console.log(`✅ Found ${snapshot.size} documents`);
+
+            if (snapshot.empty) {
+              document.getElementById("result").innerHTML =
+                "<h2 style='color: orange'>⚠️ Collection is empty!</h2>" +
+                "<p>No documents found in 'resources' collection.</p>" +
+                "<p>Go to Firebase Console and add some resources.</p>";
+            } else {
+              let html = `<h2 style='color: green'>✅ SUCCESS! Found ${snapshot.size} resources:</h2><ul>`;
+
+              snapshot.forEach((doc) => {
+                const data = doc.data();
+                console.log("Document:", data);
+                html += `<li><strong>${data.title || "No title"}</strong> - ${
+                  data.type || "No type"
+                }</li>`;
+              });
+
+              html += "</ul>";
+              document.getElementById("result").innerHTML = html;
+            }
+          })
+          .catch((error) => {
+            console.error("❌ Firestore error:", error);
+            document.getElementById(
+              "result"
+            ).innerHTML = `<h2 style='color: red'>❌ Firestore Error</h2>
+                     <p><strong>Code:</strong> ${error.code}</p>
+                     <p><strong>Message:</strong> ${error.message}</p>
+                     <p><strong>Details:</strong> ${JSON.stringify(error)}</p>`;
+          });
+      } catch (error) {
+        console.error("❌ Firebase init error:", error);
+        document.getElementById(
+          "result"
+        ).innerHTML = `<h2 style='color: red'>❌ Firebase Error</h2>
+             <p>${error.message}</p>`;
+      }
+    </script>
+  </body>
+</html>

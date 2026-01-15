@@ -1,0 +1,2099 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Recycling Map - Firebase</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <style>
+      :root {
+        --green: #00c853;
+        --dark-green: #052b2a;
+        --light-bg: #e9fff7;
+        --radius: 12px;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family: Arial, sans-serif;
+        height: 100vh;
+        background: var(--light-bg);
+      }
+
+      /* Header */
+      .header {
+        background: white;
+        padding: 15px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      @media (min-width: 768px) {
+        .header {
+          flex-direction: row;
+          justify-content: space-between;
+          align-items: center;
+          padding: 15px 30px;
+        }
+      }
+
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        justify-content: center;
+      }
+
+      @media (min-width: 768px) {
+        .logo {
+          justify-content: flex-start;
+        }
+      }
+
+      .logo-icon {
+        width: 40px;
+        height: 40px;
+        background: var(--green);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        flex-shrink: 0;
+      }
+      .logo h1 {
+        font-size: 20px;
+        color: var(--dark-green);
+        text-align: center;
+      }
+
+      @media (min-width: 768px) {
+        .logo h1 {
+          font-size: 24px;
+          text-align: left;
+        }
+      }
+
+      .header-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+      }
+
+      .mobile-menu-btn {
+        display: block;
+        background: none;
+        border: none;
+        font-size: 24px;
+        color: var(--dark-green);
+        cursor: pointer;
+      }
+
+      @media (min-width: 768px) {
+        .mobile-menu-btn {
+          display: none;
+        }
+      }
+
+      .search-box {
+        display: flex;
+        gap: 10px;
+        width: 100%;
+      }
+
+      @media (min-width: 768px) {
+        .search-box {
+          width: auto;
+        }
+      }
+
+      .search-box input {
+        padding: 10px 15px;
+        border: 1px solid #ddd;
+        border-radius: var(--radius);
+        flex: 1;
+        font-size: 14px;
+      }
+
+      @media (min-width: 768px) {
+        .search-box input {
+          width: 300px;
+          flex: none;
+        }
+      }
+
+      .btn {
+        padding: 10px 15px;
+        background: var(--green);
+        color: white;
+        border: none;
+        border-radius: var(--radius);
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+
+      .admin-toggle {
+        display: none;
+      }
+
+      @media (min-width: 768px) {
+        .admin-toggle {
+          display: inline-block;
+        }
+      }
+
+      .mobile-admin-btn {
+        display: inline-block;
+        background: var(--dark-green);
+        color: white;
+        border: none;
+        padding: 8px 15px;
+        border-radius: var(--radius);
+        cursor: pointer;
+        font-size: 12px;
+        margin-top: 10px;
+      }
+
+      @media (min-width: 768px) {
+        .mobile-admin-btn {
+          display: none;
+        }
+      }
+
+      /* Main Container */
+      .container {
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 140px);
+      }
+
+      @media (min-width: 768px) {
+        .container {
+          flex-direction: row;
+          height: calc(100vh - 70px);
+        }
+      }
+
+      /* Sidebar */
+      .sidebar {
+        width: 100%;
+        background: white;
+        padding: 15px;
+        overflow-y: auto;
+        border-right: 1px solid #eee;
+        display: none; /* Hidden by default on mobile */
+        height: 50vh;
+      }
+
+      @media (min-width: 768px) {
+        .sidebar {
+          display: block;
+          width: 350px;
+          height: 100%;
+        }
+      }
+
+      .sidebar.show {
+        display: block;
+      }
+
+      .sidebar-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #eee;
+      }
+
+      .sidebar-header h3 {
+        color: var(--dark-green);
+        font-size: 18px;
+      }
+
+      .close-sidebar {
+        background: none;
+        border: none;
+        font-size: 20px;
+        color: #999;
+        cursor: pointer;
+        display: block;
+      }
+
+      @media (min-width: 768px) {
+        .close-sidebar {
+          display: none;
+        }
+      }
+
+      .filter-section {
+        margin-bottom: 20px;
+      }
+      .filter-section h3 {
+        margin-bottom: 10px;
+        color: var(--dark-green);
+        font-size: 16px;
+      }
+      .category-list {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+
+      @media (min-width: 768px) {
+        .category-list {
+          display: flex;
+          flex-direction: column;
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .category-btn {
+        padding: 10px;
+        border: 2px solid #eee;
+        border-radius: var(--radius);
+        background: white;
+        text-align: left;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.3s ease;
+        font-size: 12px;
+        min-height: 44px; /* Better touch target */
+      }
+
+      @media (min-width: 768px) {
+        .category-btn {
+          font-size: 14px;
+          padding: 12px;
+        }
+      }
+
+      .category-btn:hover,
+      .category-btn.active {
+        background: #f0fff7;
+        border-color: var(--green);
+      }
+      .category-btn i {
+        font-size: 16px;
+        min-width: 20px;
+      }
+
+      /* Locations List */
+      .locations-list {
+        margin-top: 20px;
+      }
+      .location-item {
+        padding: 12px;
+        border: 1px solid #eee;
+        border-radius: var(--radius);
+        margin-bottom: 8px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        min-height: 44px; /* Better touch target */
+      }
+
+      @media (min-width: 768px) {
+        .location-item {
+          padding: 15px;
+          margin-bottom: 10px;
+        }
+      }
+
+      .location-item:hover {
+        border-color: var(--green);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 200, 83, 0.1);
+      }
+      .location-item.selected {
+        background: #f0fff7;
+        border-color: var(--green);
+      }
+      .location-name {
+        font-weight: bold;
+        margin-bottom: 5px;
+        font-size: 14px;
+      }
+
+      @media (min-width: 768px) {
+        .location-name {
+          font-size: 16px;
+        }
+      }
+
+      .location-category {
+        display: inline-block;
+        padding: 3px 8px;
+        background: #f0f0f0;
+        border-radius: 20px;
+        font-size: 11px;
+        margin-bottom: 8px;
+      }
+
+      @media (min-width: 768px) {
+        .location-category {
+          font-size: 12px;
+        }
+      }
+
+      .location-desc {
+        font-size: 12px;
+        color: #666;
+      }
+
+      @media (min-width: 768px) {
+        .location-desc {
+          font-size: 14px;
+        }
+      }
+
+      /* Map */
+      .map-container {
+        flex: 1;
+        position: relative;
+        height: 50vh;
+      }
+
+      @media (min-width: 768px) {
+        .map-container {
+          height: 100%;
+        }
+      }
+
+      #map {
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Map Controls */
+      .map-controls {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      @media (min-width: 768px) {
+        .map-controls {
+          top: 20px;
+          right: 20px;
+          gap: 10px;
+        }
+      }
+
+      .map-btn {
+        background: white;
+        border: none;
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        font-size: 16px;
+        min-height: 44px;
+        min-width: 44px;
+      }
+
+      @media (min-width: 768px) {
+        .map-btn {
+          width: 40px;
+          height: 40px;
+          font-size: 18px;
+        }
+      }
+
+      .add-location-btn {
+        position: absolute;
+        bottom: 20px;
+        right: 20px;
+        z-index: 1000;
+        background: var(--green);
+        color: white;
+        border: none;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        font-size: 20px;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0, 200, 83, 0.3);
+        min-height: 50px;
+        min-width: 50px;
+      }
+
+      @media (min-width: 768px) {
+        .add-location-btn {
+          width: 60px;
+          height: 60px;
+          font-size: 24px;
+          bottom: 30px;
+          right: 30px;
+        }
+      }
+
+      /* Modal */
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 10000;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        overflow-y: auto;
+      }
+      .modal-content {
+        background: white;
+        padding: 20px;
+        border-radius: var(--radius);
+        width: 100%;
+        max-width: 500px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        max-height: 90vh;
+        overflow-y: auto;
+      }
+
+      /* Add to existing category colors */
+      .category-donation {
+        background: #e91e63; /* Pink color for donation */
+        color: white;
+      }
+      .category-store {
+        background: #3462fc;
+        color: white;
+      }
+      @media (min-width: 768px) {
+        .modal-content {
+          padding: 30px;
+        }
+      }
+
+      .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+      }
+      .modal-title {
+        font-size: 20px;
+        color: var(--dark-green);
+      }
+
+      @media (min-width: 768px) {
+        .modal-title {
+          font-size: 24px;
+        }
+      }
+
+      .close-btn {
+        background: none;
+        border: none;
+        font-size: 24px;
+        cursor: pointer;
+        color: #999;
+        min-width: 44px;
+        min-height: 44px;
+      }
+      .form-group {
+        margin-bottom: 15px;
+      }
+      .form-group label {
+        display: block;
+        margin-bottom: 6px;
+        font-weight: bold;
+        font-size: 14px;
+      }
+      .form-control {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #ddd;
+        border-radius: var(--radius);
+        font-size: 16px;
+        min-height: 44px;
+      }
+      .coord-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .form-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+      }
+      .btn-outline {
+        background: white;
+        border: 2px solid var(--green);
+        color: var(--green);
+      }
+
+      /* Success message */
+      .success-message {
+        background: #e8f5e9;
+        border: 1px solid #4caf50;
+        color: #2e7d32;
+        padding: 15px;
+        border-radius: var(--radius);
+        margin-top: 20px;
+        text-align: center;
+      }
+
+      /* Category Colors */
+      .category-recycling {
+        background: #4caf50;
+        color: white;
+      }
+      .category-trash {
+        background: #2196f3;
+        color: white;
+      }
+      .category-store {
+        background: #3462fc;
+        color: white;
+      }
+      .category-center {
+        background: #ff9800;
+        color: white;
+      }
+      .category-dropoff {
+        background: #9c27b0;
+        color: white;
+      }
+      .category-compost {
+        background: #795548;
+        color: white;
+      }
+      .category-waste_management {
+        background: #4a4a4a;
+        color: white;
+      }
+
+      /* Admin Panel */
+      .admin-panel {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 1001;
+        background: white;
+        padding: 20px;
+        border-radius: var(--radius);
+        box-shadow: 0 5px 30px rgba(0, 0, 0, 0.3);
+        width: 90%;
+        max-width: 400px;
+        max-height: 80vh;
+        overflow-y: auto;
+        display: none;
+      }
+
+      @media (min-width: 768px) {
+        .admin-panel {
+          position: fixed;
+          top: 80px;
+          right: 20px;
+          left: auto;
+          transform: none;
+          width: 300px;
+          max-height: 70vh;
+        }
+      }
+
+      .admin-backdrop {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+      }
+
+      .admin-backdrop.show {
+        display: block;
+      }
+
+      .admin-section {
+        margin-bottom: 15px;
+      }
+      .admin-section h4 {
+        margin-bottom: 10px;
+        color: var(--dark-green);
+        font-size: 16px;
+      }
+      .pending-item {
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: var(--radius);
+        margin-bottom: 10px;
+        font-size: 13px;
+      }
+      .pending-actions {
+        display: flex;
+        gap: 5px;
+        margin-top: 10px;
+        flex-wrap: wrap;
+      }
+      .admin-btn {
+        padding: 8px 12px;
+        border: none;
+        border-radius: var(--radius);
+        cursor: pointer;
+        font-size: 12px;
+        min-height: 36px;
+        min-width: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+      }
+      .approve-btn {
+        background: #4caf50;
+        color: white;
+      }
+      .reject-btn {
+        background: #f44336;
+        color: white;
+      }
+
+      /* Mobile Bottom Navigation */
+      .mobile-bottom-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: white;
+        display: flex;
+        justify-content: space-around;
+        padding: 10px 5px;
+        box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+        z-index: 1000;
+      }
+
+      @media (min-width: 768px) {
+        .mobile-bottom-nav {
+          display: none;
+        }
+      }
+
+      .mobile-nav-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background: none;
+        border: none;
+        color: var(--dark-green);
+        font-size: 10px;
+        gap: 4px;
+        padding: 8px 5px;
+        cursor: pointer;
+        min-width: 44px;
+        min-height: 44px;
+      }
+
+      .mobile-nav-btn i {
+        font-size: 18px;
+      }
+
+      .mobile-nav-btn.active {
+        color: var(--green);
+      }
+
+      /* Popup Responsive Styles */
+      .leaflet-popup-content-wrapper {
+        border-radius: var(--radius);
+        max-width: 95vw !important;
+      }
+
+      @media (max-width: 767px) {
+        .leaflet-popup-content {
+          margin: 10px !important;
+          min-width: 280px !important;
+          max-width: 90vw !important;
+        }
+      }
+
+      /* Utility Classes */
+      .hide-on-mobile {
+        display: none;
+      }
+
+      @media (min-width: 768px) {
+        .hide-on-mobile {
+          display: block;
+        }
+      }
+
+      .show-on-mobile {
+        display: block;
+      }
+
+      @media (min-width: 768px) {
+        .show-on-mobile {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Header -->
+    <div class="header">
+      <div class="header-top">
+        <div class="logo">
+          <div class="logo-icon">♻️</div>
+          <h1>Recycling Map</h1>
+        </div>
+        <button class="mobile-menu-btn" onclick="toggleSidebar()">
+          <i class="fas fa-bars"></i>
+        </button>
+      </div>
+
+      <div class="search-box">
+        <input type="text" placeholder="Search locations..." id="searchInput" />
+        <button class="btn" onclick="searchLocations()">
+          <i class="fas fa-search"></i>
+          <span class="hide-on-mobile">Search</span>
+        </button>
+      </div>
+      <!-- Admin panel removed -->
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+      <!-- Sidebar -->
+      <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <h3>Filters & Locations</h3>
+          <button class="close-sidebar" onclick="toggleSidebar()">×</button>
+        </div>
+        <div class="filter-section">
+          <h3>Filter by Category</h3>
+          <div class="category-list">
+            <button
+              class="category-btn active"
+              onclick="filterByCategory('all')"
+            >
+              <i class="fas fa-layer-group"></i> All
+            </button>
+            <button
+              class="category-btn"
+              onclick="filterByCategory('recycling')"
+            >
+              <i class="fas fa-recycle"></i> Recycling
+            </button>
+            <button class="category-btn" onclick="filterByCategory('trash')">
+              <i class="fas fa-trash-alt"></i> Trash
+            </button>
+            <button class="category-btn" onclick="filterByCategory('center')">
+              <i class="fas fa-building"></i> Centers
+            </button>
+            <button class="category-btn" onclick="filterByCategory('dropoff')">
+              <i class="fas fa-box"></i> Drop-off
+            </button>
+            <button class="category-btn" onclick="filterByCategory('compost')">
+              <i class="fas fa-leaf"></i> Compost
+            </button>
+            <button class="category-btn" onclick="filterByCategory('donation')">
+              <i class="fas fa-hand-holding-heart"></i> Donation
+            </button>
+            <button class="category-btn" onclick="filterByCategory('store')">
+              <i class="fas fa-store"></i> Store Services
+            </button>
+            <button
+              class="category-btn"
+              onclick="filterByCategory('waste_management')"
+            >
+              <i class="fas fa-truck"></i> Waste Services
+            </button>
+          </div>
+        </div>
+
+        <div class="locations-list" id="locationsList">
+          <!-- Approved locations will be loaded from Firebase -->
+        </div>
+      </div>
+
+      <!-- Map -->
+      <div class="map-container">
+        <div id="map"></div>
+
+        <!-- Map Controls -->
+        <div class="map-controls">
+          <button class="map-btn" onclick="map.zoomIn()" title="Zoom In">
+            <i class="fas fa-plus"></i>
+          </button>
+          <button class="map-btn" onclick="map.zoomOut()" title="Zoom Out">
+            <i class="fas fa-minus"></i>
+          </button>
+          <button class="map-btn" onclick="resetView()" title="Reset View">
+            <i class="fas fa-home"></i>
+          </button>
+        </div>
+
+        <!-- Add Location Button -->
+        <button class="add-location-btn" onclick="openAddModal()">
+          <i class="fas fa-plus"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <div class="mobile-bottom-nav">
+      <button class="mobile-nav-btn active" onclick="showMapView()">
+        <i class="fas fa-map"></i>
+        <span>Map</span>
+      </button>
+      <button class="mobile-nav-btn" onclick="showListView()">
+        <i class="fas fa-list"></i>
+        <span>List</span>
+      </button>
+      <button class="mobile-nav-btn" onclick="openAddModal()">
+        <i class="fas fa-plus"></i>
+        <span>Add</span>
+      </button>
+    </div>
+
+    <!-- Add Location Modal -->
+    <div class="modal" id="addModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title">Add New Location</h2>
+          <button class="close-btn" onclick="closeModal()">×</button>
+        </div>
+
+        <form id="locationForm">
+          <div class="form-group">
+            <label>Location Name *</label>
+            <input
+              type="text"
+              class="form-control"
+              id="locName"
+              placeholder="e.g., Central Park Recycling"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Category *</label>
+            <select class="form-control" id="locCategory" required>
+              <option value="">Select category...</option>
+              <option value="recycling">♻️ Recycling Bins</option>
+              <option value="trash">🗑️ Trash Bins</option>
+              <option value="center">🏢 Recycling Center</option>
+              <option value="dropoff">📦 Drop-off Point</option>
+              <option value="compost">🌱 Compost</option>
+              <option value="donation">❤️ Donation Center</option>
+              <option value="store">🛒 Store Recycling Service</option>
+              <option value="waste_management">
+                🚛 Waste Management Service
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Description</label>
+            <textarea
+              class="form-control"
+              id="locDesc"
+              rows="3"
+              placeholder="Describe this location..."
+            ></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Coordinates *</label>
+            <div class="coord-group">
+              <div>
+                <label style="font-size: 12px">Latitude</label>
+                <input
+                  type="number"
+                  step="any"
+                  class="form-control"
+                  id="locLat"
+                  placeholder="40.7128"
+                  required
+                />
+              </div>
+              <div>
+                <label style="font-size: 12px">Longitude</label>
+                <input
+                  type="number"
+                  step="any"
+                  class="form-control"
+                  id="locLng"
+                  placeholder="-74.0060"
+                  required
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Submitted By (Optional)</label>
+            <input
+              type="text"
+              class="form-control"
+              id="submitterName"
+              placeholder="Your name"
+            />
+          </div>
+
+          <div class="form-actions">
+            <button
+              type="button"
+              class="btn btn-outline"
+              onclick="closeModal()"
+            >
+              Cancel
+            </button>
+            <button type="button" class="btn" onclick="addLocationToFirebase()">
+              Submit for Approval
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      // ============ FIREBASE CONFIGURATION ============
+      const firebaseConfig = {
+        apiKey: "AIzaSyBSuqRuHO2hxDs6UKymTRmQ2gJkYS7Uokg",
+        authDomain: "recyclequest-26303.firebaseapp.com",
+        projectId: "recyclequest-26303",
+        storageBucket: "recyclequest-26303.firebasestorage.app",
+        messagingSenderId: "778318487484",
+        appId: "1:778318487484:web:2be7ccb65072436f1ed5b9",
+        measurementId: "G-H6B61L3LYG",
+      };
+
+      // Initialize Firebase
+      try {
+        firebase.initializeApp(firebaseConfig);
+        console.log("Firebase initialized successfully");
+      } catch (error) {
+        console.error("Firebase initialization error:", error);
+        alert("Firebase connection failed. Check your configuration.");
+      }
+
+      const db = firebase.firestore();
+
+      // ============ MAP INITIALIZATION ============
+      const map = L.map("map").setView([40.7128, -74.006], 13);
+
+      // Add OpenStreetMap tiles
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "© OpenStreetMap contributors",
+      }).addTo(map);
+
+      // ============ GLOBAL VARIABLES ============
+      let allLocations = [];
+      let markers = [];
+      let selectedCategory = "all";
+      let pendingLocations = [];
+
+      // ============ MOBILE FUNCTIONS ============
+
+      function toggleSidebar() {
+        const sidebar = document.getElementById("sidebar");
+        sidebar.classList.toggle("show");
+      }
+
+      function showMapView() {
+        const sidebar = document.getElementById("sidebar");
+        sidebar.classList.remove("show");
+        updateMobileNavButtons("map");
+      }
+
+      function showListView() {
+        const sidebar = document.getElementById("sidebar");
+        sidebar.classList.add("show");
+        updateMobileNavButtons("list");
+      }
+
+      function updateMobileNavButtons(activeButton) {
+        const buttons = document.querySelectorAll(".mobile-nav-btn");
+        buttons.forEach((btn) => btn.classList.remove("active"));
+
+        if (activeButton === "map") {
+          buttons[0].classList.add("active");
+        } else if (activeButton === "list") {
+          buttons[1].classList.add("active");
+        }
+      }
+
+      function toggleAdminPanel() {
+        const adminPanel = document.getElementById("adminPanel");
+        const adminBackdrop = document.getElementById("adminBackdrop");
+
+        if (
+          adminPanel.style.display === "none" ||
+          adminPanel.style.display === ""
+        ) {
+          adminPanel.style.display = "block";
+          adminBackdrop.classList.add("show");
+          loadPendingLocations();
+        } else {
+          adminPanel.style.display = "none";
+          adminBackdrop.classList.remove("show");
+        }
+      }
+
+      // ============ FIREBASE FUNCTIONS ============
+
+      // Load APPROVED locations from Firebase
+      async function loadLocationsFromFirebase() {
+        try {
+          console.log("Loading APPROVED locations from Firebase...");
+          const snapshot = await db
+            .collection("locations")
+            .where("approved", "==", true)
+            .get();
+
+          allLocations = [];
+          snapshot.forEach((doc) => {
+            const location = doc.data();
+            location.id = doc.id; // Add Firebase document ID
+            allLocations.push(location);
+          });
+
+          console.log(
+            `Loaded ${allLocations.length} approved locations from Firebase`
+          );
+          displayLocations();
+        } catch (error) {
+          console.error("Error loading from Firebase:", error);
+        }
+      }
+
+      // Load PENDING locations from Firebase (for admin)
+      async function loadPendingLocations() {
+        try {
+          console.log("Loading PENDING locations from Firebase...");
+          const snapshot = await db
+            .collection("locations")
+            .where("approved", "==", false)
+            .get();
+
+          pendingLocations = [];
+          snapshot.forEach((doc) => {
+            const location = doc.data();
+            location.id = doc.id;
+            pendingLocations.push(location);
+          });
+
+          console.log(`Loaded ${pendingLocations.length} pending locations`);
+          updatePendingLocationsList();
+        } catch (error) {
+          console.error("Error loading pending locations:", error);
+        }
+      }
+
+      // Add location to Firebase (NOT APPROVED by default)
+      async function addLocationToFirebase() {
+        const name = document.getElementById("locName").value;
+        const category = document.getElementById("locCategory").value;
+        const lat = parseFloat(document.getElementById("locLat").value);
+        const lng = parseFloat(document.getElementById("locLng").value);
+        const desc = document.getElementById("locDesc").value;
+        const submitterName =
+          document.getElementById("submitterName").value || "Anonymous";
+
+        if (!name || !category || isNaN(lat) || isNaN(lng)) {
+          alert("Please fill in all required fields");
+          return;
+        }
+
+        try {
+          // Create location data for Firebase - NOT APPROVED by default
+          const locationData = {
+            name: name,
+            category: category,
+            description: desc,
+            lat: lat,
+            lng: lng,
+            approved: false, // CHANGED: Not approved by default
+            submittedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            submitterName: submitterName,
+            status: "pending",
+          };
+
+          console.log(
+            "Adding location to Firebase (pending approval):",
+            locationData
+          );
+
+          // Add to Firestore
+          const docRef = await db.collection("locations").add(locationData);
+          console.log("Location added with ID:", docRef.id);
+
+          // Close modal and reset form
+          closeModal();
+          document.getElementById("locationForm").reset();
+
+          // Show success message
+          alert(
+            "✅ Location submitted for approval!\n\nIt will be visible on the map once an admin approves it."
+          );
+
+          // If admin panel is open, refresh pending locations
+          if (document.getElementById("adminPanel").style.display !== "none") {
+            await loadPendingLocations();
+          }
+        } catch (error) {
+          alert("❌ Failed to submit location. Check console for error.");
+        }
+      }
+
+      // Admin: Approve a location
+      async function approveLocation(locationId) {
+        try {
+          await db.collection("locations").doc(locationId).update({
+            approved: true,
+            approvedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            status: "approved",
+          });
+
+          console.log(`Location ${locationId} approved`);
+
+          // Remove from pending list
+          pendingLocations = pendingLocations.filter(
+            (loc) => loc.id !== locationId
+          );
+          updatePendingLocationsList();
+
+          // Reload approved locations
+          await loadLocationsFromFirebase();
+
+          alert("Location approved successfully!");
+        } catch (error) {
+          console.error("Error approving location:", error);
+          alert("Failed to approve location");
+        }
+      }
+
+      // Admin: Reject a location
+      async function rejectLocation(locationId) {
+        if (confirm("Are you sure you want to reject this location?")) {
+          try {
+            await db.collection("locations").doc(locationId).update({
+              status: "rejected",
+              rejectedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            });
+
+            console.log(`Location ${locationId} rejected`);
+
+            // Remove from pending list
+            pendingLocations = pendingLocations.filter(
+              (loc) => loc.id !== locationId
+            );
+            updatePendingLocationsList();
+
+            alert("Location rejected");
+          } catch (error) {
+            console.error("Error rejecting location:", error);
+            alert("Failed to reject location");
+          }
+        }
+      }
+
+      // ============ DISPLAY FUNCTIONS ============
+
+      // Display APPROVED locations on map and sidebar
+      function displayLocations() {
+        // Clear existing markers
+        markers.forEach((marker) => map.removeLayer(marker));
+        markers = [];
+
+        // Filter locations by category
+        let filteredLocations = allLocations;
+        if (selectedCategory !== "all") {
+          filteredLocations = allLocations.filter(
+            (loc) => loc.category === selectedCategory
+          );
+        }
+
+        // Update sidebar list
+        updateLocationsList(filteredLocations);
+
+        // Add markers to map
+        filteredLocations.forEach((location) => {
+          const icon = getMarkerIcon(location.category);
+          const marker = L.marker([location.lat, location.lng], { icon })
+            .addTo(map)
+            .bindPopup(createPopupContent(location));
+          markers.push(marker);
+        });
+      }
+
+      // Update sidebar locations list (APPROVED locations only)
+      function updateLocationsList(locations) {
+        const container = document.getElementById("locationsList");
+
+        if (locations.length === 0) {
+          container.innerHTML =
+            '<div style="text-align: center; padding: 20px; color: #999;">No locations found</div>';
+          return;
+        }
+
+        let html = "";
+        locations.forEach((location) => {
+          html += `
+                          <div class="location-item" onclick="focusLocation('${
+                            location.id
+                          }')" id="loc-${location.id}">
+                              <div class="location-name">${location.name}</div>
+                              <span class="location-category category-${
+                                location.category
+                              }">
+                                  ${getCategoryName(location.category)}
+                              </span>
+                              <div class="location-desc">${
+                                location.description || "No description"
+                              }</div>
+                          </div>
+                      `;
+        });
+
+        container.innerHTML = html;
+      }
+
+      // Update pending locations list (for admin panel)
+      function updatePendingLocationsList() {
+        const container = document.getElementById("pendingLocations");
+
+        if (pendingLocations.length === 0) {
+          container.innerHTML =
+            '<div style="text-align: center; padding: 20px; color: #999;">No pending locations</div>';
+          return;
+        }
+
+        let html = "";
+        pendingLocations.forEach((location) => {
+          const submitter = location.submitterName || "Anonymous";
+          const date = location.submittedAt
+            ? new Date(location.submittedAt.seconds * 1000).toLocaleDateString()
+            : "Recently";
+
+          html += `
+                          <div class="pending-item">
+                              <strong>${location.name}</strong><br>
+                              <small>${getCategoryName(
+                                location.category
+                              )}</small><br>
+                              <small>Submitted by: ${submitter} on ${date}</small>
+                              <div class="pending-actions">
+                                  <button class="admin-btn approve-btn" onclick="approveLocation('${
+                                    location.id
+                                  }')">
+                                      <i class="fas fa-check"></i> Approve
+                                  </button>
+                                  <button class="admin-btn reject-btn" onclick="rejectLocation('${
+                                    location.id
+                                  }')">
+                                      <i class="fas fa-times"></i> Reject
+                                  </button>
+                                  <button class="admin-btn" onclick="viewOnMap(${
+                                    location.lat
+                                  }, ${location.lng})">
+                                      <i class="fas fa-map-marker-alt"></i> View
+                                  </button>
+                              </div>
+                          </div>
+                      `;
+        });
+
+        container.innerHTML = html;
+      }
+
+      // View location on map (for admin)
+      function viewOnMap(lat, lng) {
+        map.setView([lat, lng], 16);
+        toggleAdminPanel(); // Close admin panel on mobile
+      }
+
+      // Create marker icon based on category
+      function getMarkerIcon(category) {
+        const colors = {
+          recycling: "#4caf50",
+          trash: "#2196f3",
+          center: "#ff9800",
+          dropoff: "#9c27b0",
+          compost: "#795548",
+          donation: "#e91e63",
+          store: "#3462fc",
+          waste_management: "#4a4a4a",
+        };
+
+        const icons = {
+          recycling: "♻️",
+          trash: "🗑️",
+          center: "🏢",
+          dropoff: "📦",
+          compost: "🌱",
+          donation: "❤️",
+          store: "🛒",
+          waste_management: "🚛",
+        };
+
+        return L.divIcon({
+          className: "custom-marker",
+          html: `
+      <div style="
+        background: ${colors[category] || "#4caf50"};
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: 3px solid white;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        color: white;
+      ">
+        ${icons[category] || "📍"}
+      </div>
+    `,
+          iconSize: [36, 36],
+          iconAnchor: [18, 36],
+        });
+      }
+
+      // Create popup content - MOBILE RESPONSIVE VERSION
+      function createPopupContent(location) {
+        const isMobile = window.innerWidth <= 767;
+
+        if (isMobile) {
+          return `
+                  <div style="min-width: 280px; padding: 15px;">
+                      <h3 style="margin: 0 0 10px 0; color: var(--dark-green); font-size: 18px;">${
+                        location.name
+                      }</h3>
+                      <div style="margin-bottom: 10px;">
+                          <span class="location-category category-${
+                            location.category
+                          }" style="font-size: 11px; padding: 4px 10px;">
+                              ${getCategoryName(location.category)}
+                          </span>
+                      </div>
+                      <p style="margin: 10px 0; color: #666; font-size: 14px; line-height: 1.4;">${
+                        location.description || "No description provided"
+                      }</p>
+
+                      <!-- Navigation Options for Mobile -->
+                      <div style="margin-top: 15px;">
+                          <div style="font-size: 14px; font-weight: bold; margin-bottom: 10px; color: var(--dark-green);">
+                              <i class="fas fa-route"></i> Navigate with:
+                          </div>
+
+                          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                              <!-- Google Maps -->
+                              <button
+                                  onclick="openGoogleMapsDirections(${
+                                    location.lat
+                                  }, ${location.lng})"
+                                  style="
+                                      background: #34a853;
+                                      color: white;
+                                      border: none;
+                                      padding: 12px 8px;
+                                      border-radius: 8px;
+                                      cursor: pointer;
+                                      font-size: 13px;
+                                      font-weight: bold;
+                                      display: flex;
+                                      flex-direction: column;
+                                      align-items: center;
+                                      justify-content: center;
+                                      gap: 5px;
+                                      transition: all 0.3s ease;
+                                      min-height: 60px;
+                                  "
+                                  onmouseover="this.style.transform='translateY(-2px)'"
+                                  onmouseout="this.style.transform='translateY(0)'"
+                                  title="Open in Google Maps"
+                              >
+                                  <i class="fab fa-google" style="font-size: 18px;"></i>
+                                  <span>Google Maps</span>
+                              </button>
+
+                              <!-- Apple Maps -->
+                              <button
+                                  onclick="openAppleMaps(${location.lat}, ${
+            location.lng
+          })"
+                                  style="
+                                      background: #555;
+                                      color: white;
+                                      border: none;
+                                      padding: 12px 8px;
+                                      border-radius: 8px;
+                                      cursor: pointer;
+                                      font-size: 13px;
+                                      font-weight: bold;
+                                      display: flex;
+                                      flex-direction: column;
+                                      align-items: center;
+                                      justify-content: center;
+                                      gap: 5px;
+                                      transition: all 0.3s ease;
+                                      min-height: 60px;
+                                  "
+                                  onmouseover="this.style.transform='translateY(-2px)'"
+                                  onmouseout="this.style.transform='translateY(0)'"
+                                  title="Open in Apple Maps"
+                              >
+                                  <i class="fab fa-apple" style="font-size: 18px;"></i>
+                                  <span>Apple Maps</span>
+                              </button>
+
+                              <!-- Waze -->
+                              <button
+                                  onclick="openWaze(${location.lat}, ${
+            location.lng
+          })"
+                                  style="
+                                      background: #33ccff;
+                                      color: white;
+                                      border: none;
+                                      padding: 12px 8px;
+                                      border-radius: 8px;
+                                      cursor: pointer;
+                                      font-size: 13px;
+                                      font-weight: bold;
+                                      display: flex;
+                                      flex-direction: column;
+                                      align-items: center;
+                                      justify-content: center;
+                                      gap: 5px;
+                                      transition: all 0.3s ease;
+                                      min-height: 60px;
+                                  "
+                                  onmouseover="this.style.transform='translateY(-2px)'"
+                                  onmouseout="this.style.transform='translateY(0)'"
+                                  title="Open in Waze"
+                              >
+                                  <i class="fab fa-waze" style="font-size: 18px;"></i>
+                                  <span>Waze</span>
+                              </button>
+
+                              <!-- Here WeGo -->
+                              <button
+                                  onclick="openHereWeGo(${location.lat}, ${
+            location.lng
+          })"
+                                  style="
+                                      background: #00afaa;
+                                      color: white;
+                                      border: none;
+                                      padding: 12px 8px;
+                                      border-radius: 8px;
+                                      cursor: pointer;
+                                      font-size: 13px;
+                                      font-weight: bold;
+                                      display: flex;
+                                      flex-direction: column;
+                                      align-items: center;
+                                      justify-content: center;
+                                      gap: 5px;
+                                      transition: all 0.3s ease;
+                                      min-height: 60px;
+                                  "
+                                  onmouseover="this.style.transform='translateY(-2px)'"
+                                  onmouseout="this.style.transform='translateY(0)'"
+                                  title="Open in HERE WeGo"
+                              >
+                                  <i class="fas fa-car" style="font-size: 18px;"></i>
+                                  <span>HERE WeGo</span>
+                              </button>
+
+      <!-- Uber Button -->
+      <button
+          onclick="openUber(${location.lat}, ${
+            location.lng
+          }, '${location.name.replace(/'/g, "\\'")}')"
+          style="
+              background: #000000;
+              color: white;
+              border: none;
+              padding: 12px 8px;
+              border-radius: 8px;
+              cursor: pointer;
+              font-size: 13px;
+              font-weight: bold;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              gap: 5px;
+              transition: all 0.3s ease;
+              min-height: 60px;
+          "
+          onmouseover="this.style.transform='translateY(-2px)'"
+          onmouseout="this.style.transform='translateY(0)'"
+          title="Open in Uber"
+      >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="white">
+              <path d="M0 10.67C0 4.78 4.77 0 10.66 0c5.89 0 10.67 4.78 10.67 10.67 0 5.89-4.78 10.67-10.67 10.67C4.77 21.34 0 16.56 0 10.67zm11.55 5.34v-2.68h-1.78v2.68H7.11V8.01h2.67v2.67h1.78V8.01h2.66v8z"/>
+          </svg>
+          <span>Uber</span>
+      </button>
+                          </div>
+
+                          <!-- Current Location Option for Mobile -->
+                          <div style="margin-top: 15px;">
+                              <button
+                                  onclick="getDirectionsFromCurrentLocation(${
+                                    location.lat
+                                  }, ${location.lng})"
+                                  style="
+                                      background: var(--green);
+                                      color: white;
+                                      border: none;
+                                      padding: 15px;
+                                      border-radius: 8px;
+                                      cursor: pointer;
+                                      font-size: 14px;
+                                      font-weight: bold;
+                                      width: 100%;
+                                      display: flex;
+                                      align-items: center;
+                                      justify-content: center;
+                                      gap: 10px;
+                                      transition: all 0.3s ease;
+                                      min-height: 50px;
+                                  "
+                                  onmouseover="this.style.transform='translateY(-2px)'"
+                                  onmouseout="this.style.transform='translateY(0)'"
+                              >
+                                  <i class="fas fa-location-arrow"></i>
+                                  <span>Get Directions from My Location</span>
+                              </button>
+                          </div>
+
+                          <div style="margin-top: 10px; font-size: 11px; color: #999; text-align: center;">
+                              Opens in your preferred navigation app
+                          </div>
+                      </div>
+                  </div>
+
+                `;
+        } else {
+          // Desktop version
+          return `
+                  <div style="min-width: 300px; padding: 15px;">
+                      <h3 style="margin: 0 0 10px 0; color: var(--dark-green);">${
+                        location.name
+                      }</h3>
+                      <div style="margin-bottom: 10px;">
+                          <span class="location-category category-${
+                            location.category
+                          }" style="font-size: 12px; padding: 4px 10px;">
+                              ${getCategoryName(location.category)}
+                          </span>
+                      </div>
+                      <p style="margin: 10px 0; color: #666; font-size: 14px; line-height: 1.4;">${
+                        location.description || "No description provided"
+                      }</p>
+
+                      <!-- Navigation Options for Desktop -->
+                      <div style="margin-top: 15px;">
+                          <div style="font-size: 14px; font-weight: bold; margin-bottom: 10px; color: var(--dark-green);">
+                              <i class="fas fa-route"></i> Navigate with:
+                          </div>
+
+                          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                              <!-- Google Maps -->
+                              <button
+                                  onclick="openGoogleMapsDirections(${
+                                    location.lat
+                                  }, ${location.lng})"
+                                  style="
+                                      background: #34a853;
+                                      color: white;
+                                      border: none;
+                                      padding: 12px 8px;
+                                      border-radius: 8px;
+                                      cursor: pointer;
+                                      font-size: 13px;
+                                      font-weight: bold;
+                                      display: flex;
+                                      flex-direction: column;
+                                      align-items: center;
+                                      justify-content: center;
+                                      gap: 5px;
+                                      transition: all 0.3s ease;
+                                  "
+                                  onmouseover="this.style.transform='translateY(-2px)'"
+                                  onmouseout="this.style.transform='translateY(0)'"
+                                  title="Open in Google Maps"
+                              >
+                                  <i class="fab fa-google" style="font-size: 18px;"></i>
+                                  <span>Google Maps</span>
+                              </button>
+
+                              <!-- Apple Maps -->
+                              <button
+                                  onclick="openAppleMaps(${location.lat}, ${
+            location.lng
+          })"
+                                  style="
+                                      background: #555;
+                                      color: white;
+                                      border: none;
+                                      padding: 12px 8px;
+                                      border-radius: 8px;
+                                      cursor: pointer;
+                                      font-size: 13px;
+                                      font-weight: bold;
+                                      display: flex;
+                                      flex-direction: column;
+                                      align-items: center;
+                                      justify-content: center;
+                                      gap: 5px;
+                                      transition: all 0.3s ease;
+                                  "
+                                  onmouseover="this.style.transform='translateY(-2px)'"
+                                  onmouseout="this.style.transform='translateY(0)'"
+                                  title="Open in Apple Maps"
+                              >
+                                  <i class="fab fa-apple" style="font-size: 18px;"></i>
+                                  <span>Apple Maps</span>
+                              </button>
+
+                              <!-- Waze -->
+                              <button
+                                  onclick="openWaze(${location.lat}, ${
+            location.lng
+          })"
+                                  style="
+                                      background: #33ccff;
+                                      color: white;
+                                      border: none;
+                                      padding: 12px 8px;
+                                      border-radius: 8px;
+                                      cursor: pointer;
+                                      font-size: 13px;
+                                      font-weight: bold;
+                                      display: flex;
+                                      flex-direction: column;
+                                      align-items: center;
+                                      justify-content: center;
+                                      gap: 5px;
+                                      transition: all 0.3s ease;
+                                  "
+                                  onmouseover="this.style.transform='translateY(-2px)'"
+                                  onmouseout="this.style.transform='translateY(0)'"
+                                  title="Open in Waze"
+                              >
+                                  <i class="fab fa-waze" style="font-size: 18px;"></i>
+                                  <span>Waze</span>
+                              </button>
+
+                              <!-- Here WeGo -->
+                              <button
+                                  onclick="openHereWeGo(${location.lat}, ${
+            location.lng
+          })"
+
+                                  style="
+                                      background: #00afaa;
+                                      color: white;
+                                      border: none;
+                                      padding: 12px 8px;
+                                      border-radius: 8px;
+                                      cursor: pointer;
+                                      font-size: 13px;
+                                      font-weight: bold;
+                                      display: flex;
+                                      flex-direction: column;
+                                      align-items: center;
+                                      justify-content: center;
+                                      gap: 5px;
+                                      transition: all 0.3s ease;
+                                  "
+                                  onmouseover="this.style.transform='translateY(-2px)'"
+                                  onmouseout="this.style.transform='translateY(0)'"
+                                  title="Open in HERE WeGo"
+                              >
+                                  <i class="fas fa-car" style="font-size: 18px;"></i>
+                                  <span>HERE WeGo</span>
+                              </button>
+
+      <!-- Uber Button -->
+      <button
+          onclick="openUber(${location.lat}, ${
+            location.lng
+          }, '${location.name.replace(/'/g, "\\'")}')"
+          style="
+              background: #000000;
+              color: white;
+              border: none;
+              padding: 12px 8px;
+              border-radius: 8px;
+              cursor: pointer;
+              font-size: 13px;
+              font-weight: bold;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              gap: 5px;
+              transition: all 0.3s ease;
+          "
+          onmouseover="this.style.transform='translateY(-2px)'"
+          onmouseout="this.style.transform='translateY(0)'"
+          title="Open in Uber"
+      >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="white">
+              <path d="M0 10.67C0 4.78 4.77 0 10.66 0c5.89 0 10.67 4.78 10.67 10.67 0 5.89-4.78 10.67-10.67 10.67C4.77 21.34 0 16.56 0 10.67zm11.55 5.34v-2.68h-1.78v2.68H7.11V8.01h2.67v2.67h1.78V8.01h2.66v8z"/>
+          </svg>
+          <span>Uber</span>
+      </button>
+                          </div>
+
+                          <!-- Current Location Option -->
+                          <div style="margin-top: 15px;">
+                              <button
+                                  onclick="getDirectionsFromCurrentLocation(${
+                                    location.lat
+                                  }, ${location.lng})"
+                                  style="
+                                      background: var(--green);
+                                      color: white;
+                                      border: none;
+                                      padding: 12px;
+                                      border-radius: 8px;
+                                      cursor: pointer;
+                                      font-size: 14px;
+                                      font-weight: bold;
+                                      width: 100%;
+                                      display: flex;
+                                      align-items: center;
+                                      justify-content: center;
+                                      gap: 10px;
+                                      transition: all 0.3s ease;
+                                  "
+                                  onmouseover="this.style.transform='translateY(-2px)'"
+                                  onmouseout="this.style.transform='translateY(0)'"
+                              >
+                                  <i class="fas fa-location-arrow"></i>
+                                  <span>Get Directions from My Location</span>
+                              </button>
+                          </div>
+
+                          <div style="margin-top: 10px; font-size: 11px; color: #999; text-align: center;">
+                              Opens in your preferred navigation app
+                          </div>
+                      </div>
+                  </div>
+                `;
+        }
+      }
+
+      function getCategoryName(category) {
+        const names = {
+          recycling: "Recycling Bins",
+          trash: "Trash Bins",
+          center: "Recycling Center",
+          dropoff: "Drop-off Point",
+          compost: "Compost",
+          donation: "Donation Center",
+          store: "Store Recycling Service",
+          waste_management: "Waste Management Service",
+        };
+        return names[category] || "Location";
+      }
+
+      // ============ NAVIGATION FUNCTIONS ============
+
+      // Get directions from current location (asks for permission)
+      function getDirectionsFromCurrentLocation(lat, lng) {
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            function (position) {
+              const userLat = position.coords.latitude;
+              const userLng = position.coords.longitude;
+
+              // Ask user which app to use
+              const isMobile = window.innerWidth <= 767;
+              const message = isMobile
+                ? "Which navigation app would you like to use?\n\n1. Google Maps\n2. Apple Maps\n3. Waze\n4. HERE WeGo\n\nEnter 1, 2, 3, or 4:"
+                : "Which navigation app would you like to use?\n\n1. Google Maps\n2. Apple Maps\n3. Waze\n4. HERE WeGo\n\nEnter 1, 2, 3, or 4:";
+
+              const appChoice = prompt(message);
+
+              switch (appChoice) {
+                case "1":
+                  openGoogleMapsDirectionsWithOrigin(
+                    userLat,
+                    userLng,
+                    lat,
+                    lng
+                  );
+                  break;
+                case "2":
+                  openAppleMapsWithOrigin(userLat, userLng, lat, lng);
+                  break;
+                case "3":
+                  openWazeWithOrigin(userLat, userLng, lat, lng);
+                  break;
+                case "4":
+                  openHereWeGoWithOrigin(userLat, userLng, lat, lng);
+                  break;
+                default:
+                  // Default to Google Maps
+                  openGoogleMapsDirectionsWithOrigin(
+                    userLat,
+                    userLng,
+                    lat,
+                    lng
+                  );
+              }
+            },
+            function (error) {
+              console.log("Geolocation error:", error);
+              alert(
+                "Unable to get your current location. Please enable location services or choose an app manually."
+              );
+            }
+          );
+        } else {
+          alert(
+            "Geolocation is not supported by your browser. Please choose a navigation app manually."
+          );
+        }
+      }
+
+      // Google Maps
+      function openGoogleMapsDirections(lat, lng) {
+        const url = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`;
+        window.open(url, "_blank");
+      }
+
+      function openGoogleMapsDirectionsWithOrigin(
+        originLat,
+        originLng,
+        destLat,
+        destLng
+      ) {
+        const url = `https://www.google.com/maps/dir/?api=1&origin=${originLat},${originLng}&destination=${destLat},${destLng}&travelmode=driving`;
+        window.open(url, "_blank");
+      }
+
+      // Apple Maps
+      function openAppleMaps(lat, lng) {
+        // Apple Maps uses the maps:// protocol
+        const url = `https://maps.apple.com/?daddr=${lat},${lng}&dirflg=d`;
+        window.open(url, "_blank");
+      }
+
+      function openAppleMapsWithOrigin(originLat, originLng, destLat, destLng) {
+        const url = `https://maps.apple.com/?saddr=${originLat},${originLng}&daddr=${destLat},${destLng}&dirflg=d`;
+        window.open(url, "_blank");
+      }
+
+      // Waze
+      function openWaze(lat, lng) {
+        const url = `https://www.waze.com/ul?ll=${lat},${lng}&navigate=yes`;
+        window.open(url, "_blank");
+      }
+
+      function openWazeWithOrigin(originLat, originLng, destLat, destLng) {
+        // Waze doesn't support specifying origin in URL, but we can at least open the destination
+        openWaze(destLat, destLng);
+      }
+
+      // HERE WeGo
+      function openHereWeGo(lat, lng) {
+        const url = `https://share.here.com/r/${lat},${lng}`;
+        window.open(url, "_blank");
+      }
+
+      function openHereWeGoWithOrigin(originLat, originLng, destLat, destLng) {
+        const url = `https://share.here.com/r/${originLat},${originLng}/${destLat},${destLng}`;
+        window.open(url, "_blank");
+      }
+      // ============ UBER NAVIGATION ============  <-- ADD THIS LINE
+      function openUber(lat, lng, locationName) {
+        const cleanName = locationName
+          ? encodeURIComponent(locationName)
+          : "Recycling Location";
+        const uberUrl = `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=${lat}&dropoff[longitude]=${lng}&dropoff[nickname]=${cleanName}`;
+        window.open(uberUrl, "_blank");
+      }
+      // ============ UI FUNCTIONS ============
+
+      // Refresh pending locations
+      async function refreshPendingLocations() {
+        await loadPendingLocations();
+      }
+
+      // Filter by category
+      function filterByCategory(category) {
+        selectedCategory = category;
+
+        // Update active button
+        document.querySelectorAll(".category-btn").forEach((btn) => {
+          btn.classList.remove("active");
+        });
+        event.target.classList.add("active");
+
+        displayLocations();
+      }
+
+      // Search locations
+      function searchLocations() {
+        const searchTerm = document
+          .getElementById("searchInput")
+          .value.toLowerCase();
+
+        if (!searchTerm) {
+          displayLocations();
+          return;
+        }
+
+        // Filter APPROVED locations by search term
+        const filtered = allLocations.filter(
+          (loc) =>
+            loc.name.toLowerCase().includes(searchTerm) ||
+            (loc.description &&
+              loc.description.toLowerCase().includes(searchTerm))
+        );
+
+        // Clear existing markers
+        markers.forEach((marker) => map.removeLayer(marker));
+        markers = [];
+
+        // Update sidebar
+        updateLocationsList(filtered);
+
+        // Add markers for filtered locations
+        filtered.forEach((location) => {
+          const icon = getMarkerIcon(location.category);
+          const marker = L.marker([location.lat, location.lng], { icon })
+            .addTo(map)
+            .bindPopup(createPopupContent(location));
+          markers.push(marker);
+        });
+      }
+
+      // Focus on location
+      function focusLocation(id) {
+        const location = allLocations.find((loc) => loc.id === id);
+        if (location) {
+          map.setView([location.lat, location.lng], 16);
+
+          // Find and open marker popup
+          markers.forEach((marker) => {
+            const latLng = marker.getLatLng();
+            if (latLng.lat === location.lat && latLng.lng === location.lng) {
+              marker.openPopup();
+            }
+          });
+
+          // On mobile, show map view
+          if (window.innerWidth <= 767) {
+            showMapView();
+          }
+        }
+      }
+
+      // Reset view
+      function resetView() {
+        map.setView([25.2967, 51.5173], 13);
+      }
+
+      // Modal functions
+      function openAddModal() {
+        document.getElementById("addModal").style.display = "flex";
+      }
+
+      function closeModal() {
+        document.getElementById("addModal").style.display = "none";
+      }
+
+      // ============ INITIALIZATION ============
+
+      // Initialize on page load
+      window.onload = async function () {
+        console.log("Page loaded, initializing...");
+
+        // Set initial mobile view
+        if (window.innerWidth <= 767) {
+          showMapView();
+        }
+
+        // Load APPROVED locations from Firebase
+        await loadLocationsFromFirebase();
+
+        // Close modal when clicking outside
+        document
+          .getElementById("addModal")
+          .addEventListener("click", function (e) {
+            if (e.target === this) {
+              closeModal();
+            }
+          });
+
+        // Search on Enter key
+        document
+          .getElementById("searchInput")
+          .addEventListener("keypress", function (e) {
+            if (e.key === "Enter") {
+              searchLocations();
+            }
+          });
+
+        // Add default coordinates for testing
+        document.getElementById("locLat").value = "40.7128";
+        document.getElementById("locLng").value = "-74.0060";
+
+        // Adjust map height on mobile
+        window.addEventListener("resize", function () {
+          if (window.innerWidth <= 767) {
+            const mapContainer = document.querySelector(".map-container");
+            const sidebar = document.getElementById("sidebar");
+
+            if (sidebar.classList.contains("show")) {
+              mapContainer.style.height = "40vh";
+              sidebar.style.height = "60vh";
+            } else {
+              mapContainer.style.height = "80vh";
+            }
+          }
+        });
+      };
+    </script>
+  </body>
+</html>
